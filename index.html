@@ -58,7 +58,37 @@
       <!-- About Me Content Grid right on Page 1 (Left Profile Card + Right Intro & Focus) -->
       <div class="hero-about-layout">
         <!-- Left Original Dark Metallic Profile Card (KAUSTUBH.DEV) -->
-        <aside class="profile-card" aria-label="Kaustubh Profile Card">
+        <aside class="profile-card profile-card-framed" aria-label="Kaustubh Profile Card">
+          <svg class="profile-crest-frame" viewBox="0 0 320 420" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="cyberSilver" x1="0" y1="0" x2="320" y2="420" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#E2E8F0"/>
+                <stop offset="35%" stop-color="#60A5FA"/>
+                <stop offset="70%" stop-color="#1E3A8A"/>
+                <stop offset="100%" stop-color="#93C5FD"/>
+              </linearGradient>
+              <linearGradient id="sapphireCore" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#60A5FA"/>
+                <stop offset="55%" stop-color="#2563EB"/>
+                <stop offset="100%" stop-color="#1E3A8A"/>
+              </linearGradient>
+            </defs>
+            <!-- Outer Metallic Bevel Frame -->
+            <path d="M5 5 H315 V415 H5 Z M13 13 V407 H307 V13 Z" fill="url(#cyberSilver)" fill-rule="evenodd" stroke="#090D16" stroke-width="1.2"/>
+            <!-- Corner Armor Brackets -->
+            <path d="M1 1 H34 L24 11 H11 V24 L1 34 Z" fill="url(#cyberSilver)" stroke="#090D16" stroke-width="1.2"/>
+            <path d="M319 1 H286 L296 11 H309 V24 L319 34 Z" fill="url(#cyberSilver)" stroke="#090D16" stroke-width="1.2"/>
+            <path d="M1 419 H34 L24 409 H11 V396 L1 386 Z" fill="url(#cyberSilver)" stroke="#090D16" stroke-width="1.2"/>
+            <path d="M319 419 H286 L296 409 H309 V396 L319 386 Z" fill="url(#cyberSilver)" stroke="#090D16" stroke-width="1.2"/>
+            <!-- Top Center Winged Sapphire Crest -->
+            <path d="M98 2 L140 8 L160 1 L180 8 L222 2 L210 13 L172 15 L160 20 L148 15 L110 13 Z" fill="url(#sapphireCore)" stroke="#BFDBFE" stroke-width="1.6" stroke-linejoin="round"/>
+            <polygon points="160,2 168,10 160,18 152,10" fill="#93C5FD" stroke="#FFFFFF" stroke-width="1.2"/>
+            <!-- Side Cobalt Energy Rails -->
+            <path d="M3 145 L10 154 V266 L3 275 Z" fill="url(#sapphireCore)"/>
+            <path d="M317 145 L310 154 V266 L317 275 Z" fill="url(#sapphireCore)"/>
+            <!-- Bottom Center Shield Notch -->
+            <path d="M126 409 H194 L182 418 H138 Z" fill="url(#cyberSilver)" stroke="#090D16" stroke-width="1.2"/>
+          </svg>
           <div class="profile-banner" aria-hidden="true">
             <span class="banner-tag">KAUSTUBH.DEV</span>
             <span class="banner-live"><i class="live-dot"></i> ONLINE</span>
