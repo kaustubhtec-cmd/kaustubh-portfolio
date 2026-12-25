@@ -159,40 +159,40 @@
   const NEXVORA_CREST_FRAME_SVG = `
     <svg class="nexvora-crest-frame" viewBox="0 0 260 330" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
-        <linearGradient id="goldRail" x1="0" y1="0" x2="260" y2="330" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#FFF0B3"/>
-          <stop offset="30%" stop-color="#E3B14B"/>
-          <stop offset="65%" stop-color="#A86E1B"/>
-          <stop offset="100%" stop-color="#F6D57A"/>
+        <linearGradient id="nexSilverRail" x1="0" y1="0" x2="260" y2="330" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#E2E8F0"/>
+          <stop offset="35%" stop-color="#60A5FA"/>
+          <stop offset="70%" stop-color="#1E3A8A"/>
+          <stop offset="100%" stop-color="#93C5FD"/>
         </linearGradient>
-        <linearGradient id="crimsonGem" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#FF4D3D"/>
-          <stop offset="55%" stop-color="#DC2626"/>
-          <stop offset="100%" stop-color="#7F1D1D"/>
+        <linearGradient id="nexSapphireGem" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#60A5FA"/>
+          <stop offset="55%" stop-color="#2563EB"/>
+          <stop offset="100%" stop-color="#1E3A8A"/>
         </linearGradient>
       </defs>
 
-      <!-- Outer Faceted Gold Frame -->
-      <path d="M6 6 H254 V324 H6 Z M16 16 V314 H244 V16 Z" fill="url(#goldRail)" fill-rule="evenodd" stroke="#3B2308" stroke-width="1.5"/>
+      <!-- Outer Faceted Metallic Silver-Blue Frame -->
+      <path d="M6 6 H254 V324 H6 Z M16 16 V314 H244 V16 Z" fill="url(#nexSilverRail)" fill-rule="evenodd" stroke="#090D16" stroke-width="1.5"/>
 
-      <!-- Corner Gold Armor Brackets -->
-      <path d="M2 2 H34 L24 14 H14 V24 L2 34 Z" fill="url(#goldRail)" stroke="#3B2308" stroke-width="1.4"/>
-      <path d="M258 2 H226 L236 14 H246 V24 L258 34 Z" fill="url(#goldRail)" stroke="#3B2308" stroke-width="1.4"/>
-      <path d="M2 328 H34 L24 316 H14 V306 L2 296 Z" fill="url(#goldRail)" stroke="#3B2308" stroke-width="1.4"/>
-      <path d="M258 328 H226 L236 316 H246 V306 L258 296 Z" fill="url(#goldRail)" stroke="#3B2308" stroke-width="1.4"/>
+      <!-- Corner Armor Brackets -->
+      <path d="M2 2 H34 L24 14 H14 V24 L2 34 Z" fill="url(#nexSilverRail)" stroke="#090D16" stroke-width="1.4"/>
+      <path d="M258 2 H226 L236 14 H246 V24 L258 34 Z" fill="url(#nexSilverRail)" stroke="#090D16" stroke-width="1.4"/>
+      <path d="M2 328 H34 L24 316 H14 V306 L2 296 Z" fill="url(#nexSilverRail)" stroke="#090D16" stroke-width="1.4"/>
+      <path d="M258 328 H226 L236 316 H246 V306 L258 296 Z" fill="url(#nexSilverRail)" stroke="#090D16" stroke-width="1.4"/>
 
-      <!-- Top Winged Crimson Crest + Center Diamond -->
-      <path d="M56 3 L106 11 L130 2 L154 11 L204 3 L192 18 L146 21 L130 27 L114 21 L68 18 Z" fill="url(#crimsonGem)" stroke="url(#goldRail)" stroke-width="2.4" stroke-linejoin="round"/>
-      <polygon points="130,3 141,14 130,24 119,14" fill="#FF5A4A" stroke="#FFF0B3" stroke-width="1.8"/>
+      <!-- Top Winged Sapphire Crest + Center Diamond -->
+      <path d="M56 3 L106 11 L130 2 L154 11 L204 3 L192 18 L146 21 L130 27 L114 21 L68 18 Z" fill="url(#nexSapphireGem)" stroke="#BFDBFE" stroke-width="2.2" stroke-linejoin="round"/>
+      <polygon points="130,3 141,14 130,24 119,14" fill="#93C5FD" stroke="#FFFFFF" stroke-width="1.6"/>
 
-      <!-- Left & Right Crimson Side Inlays -->
-      <path d="M4 112 L13 122 V208 L4 218 Z" fill="url(#crimsonGem)" stroke="#3B2308" stroke-width="1.2"/>
-      <path d="M256 112 L247 122 V208 L256 218 Z" fill="url(#crimsonGem)" stroke="#3B2308" stroke-width="1.2"/>
+      <!-- Left & Right Cobalt Side Inlays -->
+      <path d="M4 112 L13 122 V208 L4 218 Z" fill="url(#nexSapphireGem)" stroke="#090D16" stroke-width="1.2"/>
+      <path d="M256 112 L247 122 V208 L256 218 Z" fill="url(#nexSapphireGem)" stroke="#090D16" stroke-width="1.2"/>
 
-      <!-- Bottom Center Gold Shield Notch & Crimson Accents -->
-      <path d="M98 317 H162 L150 328 H110 Z" fill="url(#goldRail)" stroke="#3B2308" stroke-width="1.4"/>
-      <rect x="68" y="319" width="22" height="6" rx="2" fill="url(#crimsonGem)"/>
-      <rect x="170" y="319" width="22" height="6" rx="2" fill="url(#crimsonGem)"/>
+      <!-- Bottom Center Shield Notch & Cobalt Accents -->
+      <path d="M98 317 H162 L150 328 H110 Z" fill="url(#nexSilverRail)" stroke="#090D16" stroke-width="1.4"/>
+      <rect x="68" y="319" width="22" height="6" rx="2" fill="url(#nexSapphireGem)"/>
+      <rect x="170" y="319" width="22" height="6" rx="2" fill="url(#nexSapphireGem)"/>
     </svg>
   `;
 
