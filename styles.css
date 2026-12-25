@@ -424,18 +424,41 @@ section[id] {
 
 /* Original Dark Obsidian & Cobalt Profile Card (Left of Introduction) */
 .profile-card {
+  position: relative;
   background: linear-gradient(165deg, #0f131a 0%, #090c12 100%);
   color: var(--ink-light);
   border: 1px solid rgba(96, 165, 250, 0.22);
-  border-radius: 22px;
+  border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 22px 48px rgba(13, 15, 18, 0.18);
+  box-shadow:
+    0 22px 48px rgba(13, 15, 18, 0.22),
+    0 0 26px rgba(37, 99, 235, 0.28);
   display: flex;
   flex-direction: column;
 }
 
+.profile-card-framed {
+  border: none;
+  padding: 12px;
+}
+
+.profile-crest-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.profile-card-framed .profile-banner,
+.profile-card-framed .profile-body {
+  position: relative;
+  z-index: 2;
+}
+
 .profile-banner {
-  padding: 13px 18px;
+  padding: 16px 16px 12px;
   background:
     radial-gradient(circle at 85% 20%, rgba(37, 99, 235, 0.45) 0%, transparent 65%),
     linear-gradient(90deg, rgba(37, 99, 235, 0.18) 0%, rgba(15, 23, 42, 0.4) 100%);
