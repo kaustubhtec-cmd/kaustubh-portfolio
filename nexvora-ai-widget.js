@@ -22,11 +22,40 @@ const QUICK_HI = [
 
 let robotState = "idle";
 
-function mountThreeRobot(container, size) {
+function playHologramChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const o1 = ctx.createOscillator();
+    const o2 = ctx.createOscillator();
+    const g = ctx.createGain();
+    o1.type = "sine";
+    o1.frequency.setValueAtTime(340, now);
+    o1.frequency.exponentialRampToValueAtTime(880, now + 0.32);
+    o2.type = "triangle";
+    o2.frequency.setValueAtTime(510, now);
+    o2.frequency.exponentialRampToValueAtTime(1320, now + 0.36);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.exponentialRampToValueAtTime(0.08, now + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+    o1.connect(g);
+    o2.connect(g);
+    g.connect(ctx.destination);
+    o1.start(now);
+    o2.start(now);
+    o1.stop(now + 0.5);
+    o2.stop(now + 0.5);
+    setTimeout(() => ctx.close().catch(() => {}), 600);
+  } catch {}
+}
+
+function mountThreeRobot(container, size, hologramMode = false) {
   try {
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
-    camera.position.set(0, 0.15, 4.15);
+    const camera = new THREE.PerspectiveCamera(hologramMode ? 36 : 34, 1, 0.1, 50);
+    camera.position.set(0, hologramMode ? -0.15 : 0.15, hologramMode ? 5.65 : 4.15);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -36,21 +65,25 @@ function mountThreeRobot(container, size) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(size, size);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
+    renderer.toneMappingExposure = 1.3;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0xdbeafe, 0.95));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.3);
+    scene.add(new THREE.AmbientLight(0xdbeafe, 1.0));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
     keyLight.position.set(3, 4.5, 4);
     scene.add(keyLight);
 
-    const blueRim = new THREE.PointLight(0x0088ff, 4.5, 10);
-    blueRim.position.set(-2.5, 1.2, 2.5);
+    const blueRim = new THREE.PointLight(0x00aaff, 5.2, 12);
+    blueRim.position.set(-2.6, 1.2, 2.8);
     scene.add(blueRim);
 
-    const cyanUnder = new THREE.PointLight(0x00e5ff, 3.2, 8);
-    cyanUnder.position.set(2.2, -1.6, 2.2);
+    const violetUnder = new THREE.PointLight(hologramMode ? 0x8b5cf6 : 0x00e5ff, 4.0, 10);
+    violetUnder.position.set(2.2, -2.2, 2.2);
+    scene.add(violetUnder);
+
+    const cyanUnder = new THREE.PointLight(0x00e5ff, 4.5, 10);
+    cyanUnder.position.set(0, -2.6, 1.4);
     scene.add(cyanUnder);
 
     const robotGroup = new THREE.Group();
@@ -58,8 +91,8 @@ function mountThreeRobot(container, size) {
 
     const silverMetal = new THREE.MeshStandardMaterial({
       color: 0xe8eef8,
-      metalness: 0.78,
-      roughness: 0.2,
+      metalness: 0.8,
+      roughness: 0.18,
     });
     const darkTrim = new THREE.MeshStandardMaterial({
       color: 0x1e293b,
@@ -69,7 +102,7 @@ function mountThreeRobot(container, size) {
     const crestBlueMetal = new THREE.MeshStandardMaterial({
       color: 0x1d4ed8,
       emissive: 0x0a2e8a,
-      emissiveIntensity: 0.5,
+      emissiveIntensity: 0.55,
       metalness: 0.82,
       roughness: 0.22,
     });
@@ -81,29 +114,31 @@ function mountThreeRobot(container, size) {
     const eyeMat = new THREE.MeshStandardMaterial({
       color: 0x00e5ff,
       emissive: 0x00c8ff,
-      emissiveIntensity: 2.3,
+      emissiveIntensity: 2.5,
       roughness: 0.1,
     });
     const earGlowMat = new THREE.MeshStandardMaterial({
-      color: 0x00b4ff,
-      emissive: 0x0099ff,
-      emissiveIntensity: 2.0,
+      color: 0x00c8ff,
+      emissive: 0x00aaff,
+      emissiveIntensity: 2.2,
       roughness: 0.15,
     });
     const mouthMat = new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
       emissive: 0x00d4ff,
-      emissiveIntensity: 2.0,
+      emissiveIntensity: 2.2,
       roughness: 0.15,
+    });
+    const holoRingMat = new THREE.MeshBasicMaterial({
+      color: 0x00e5ff,
+      transparent: true,
+      opacity: 0.55,
     });
 
     const headGroup = new THREE.Group();
     robotGroup.add(headGroup);
 
-    const helmet = new THREE.Mesh(
-      new THREE.SphereGeometry(0.95, 36, 36),
-      silverMetal
-    );
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.95, 36, 36), silverMetal);
     helmet.scale.set(1.06, 0.96, 0.96);
     headGroup.add(helmet);
 
@@ -116,18 +151,12 @@ function mountThreeRobot(container, size) {
     crest.position.set(0, 0.56, -0.02);
     headGroup.add(crest);
 
-    const visor = new THREE.Mesh(
-      new THREE.SphereGeometry(0.84, 32, 32),
-      visorMat
-    );
+    const visor = new THREE.Mesh(new THREE.SphereGeometry(0.84, 32, 32), visorMat);
     visor.scale.set(0.96, 0.74, 0.44);
     visor.position.set(0, -0.02, 0.62);
     headGroup.add(visor);
 
-    const visorRim = new THREE.Mesh(
-      new THREE.TorusGeometry(0.74, 0.032, 14, 42),
-      darkTrim
-    );
+    const visorRim = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.032, 14, 42), darkTrim);
     visorRim.scale.set(1.06, 0.84, 1);
     visorRim.position.set(0, -0.02, 0.84);
     headGroup.add(visorRim);
@@ -145,10 +174,7 @@ function mountThreeRobot(container, size) {
     mouthGroup.position.set(0, -0.26, 0.95);
     const mouthBars = [];
     for (let i = -1; i <= 1; i++) {
-      const bar = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.028, 0.08, 8, 12),
-        mouthMat
-      );
+      const bar = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.08, 8, 12), mouthMat);
       bar.position.set(i * 0.1, 0, 0);
       bar.rotation.z = Math.PI / 2;
       mouthGroup.add(bar);
@@ -157,33 +183,96 @@ function mountThreeRobot(container, size) {
     headGroup.add(mouthGroup);
 
     for (const side of [-1, 1]) {
-      const earBase = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.26, 0.3, 0.18, 24),
-        darkTrim
-      );
+      const earBase = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.18, 24), darkTrim);
       earBase.rotation.z = Math.PI / 2;
       earBase.position.set(side * 1.0, -0.02, 0.02);
       headGroup.add(earBase);
 
-      const earRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.18, 0.032, 12, 28),
-        earGlowMat
-      );
+      const earRing = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.032, 12, 28), earGlowMat);
       earRing.rotation.y = Math.PI / 2;
       earRing.position.set(side * 1.09, -0.02, 0.02);
       headGroup.add(earRing);
     }
 
+    let leftArm = null;
+    let rightArm = null;
+    let chestCore = null;
+    let holoRings = null;
+    const holoParticles = [];
+
+    if (hologramMode) {
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.24, 24), darkTrim);
+      neck.position.set(0, -0.96, 0);
+      robotGroup.add(neck);
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.34, 1.02, 32), silverMetal);
+      torso.position.set(0, -1.52, 0);
+      robotGroup.add(torso);
+
+      const torsoBottom = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 16), darkTrim);
+      torsoBottom.position.set(0, -2.02, 0);
+      robotGroup.add(torsoBottom);
+
+      const chestTrim = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.032, 12, 28), darkTrim);
+      chestTrim.position.set(0, -1.46, 0.56);
+      robotGroup.add(chestTrim);
+
+      chestCore = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 20), eyeMat);
+      chestCore.scale.set(1, 1, 0.5);
+      chestCore.position.set(0, -1.46, 0.55);
+      robotGroup.add(chestCore);
+
+      const armGeo = new THREE.CapsuleGeometry(0.13, 0.56, 10, 18);
+      leftArm = new THREE.Mesh(armGeo, silverMetal);
+      leftArm.position.set(-0.92, -1.54, 0.06);
+      leftArm.rotation.z = -0.34;
+      robotGroup.add(leftArm);
+
+      rightArm = new THREE.Mesh(armGeo, silverMetal);
+      rightArm.position.set(0.92, -1.54, 0.06);
+      rightArm.rotation.z = 0.34;
+      robotGroup.add(rightArm);
+
+      holoRings = new THREE.Group();
+      holoRings.position.set(0, -1.35, 0);
+      holoRings.rotation.x = 0.28;
+      robotGroup.add(holoRings);
+
+      const r1 = new THREE.Mesh(new THREE.TorusGeometry(1.52, 0.018, 12, 56), holoRingMat);
+      r1.rotation.x = Math.PI / 2;
+      holoRings.add(r1);
+
+      const r2 = new THREE.Mesh(
+        new THREE.TorusGeometry(1.88, 0.014, 12, 56, Math.PI * 1.45),
+        holoRingMat
+      );
+      r2.rotation.x = Math.PI / 2;
+      r2.position.y = -0.18;
+      holoRings.add(r2);
+
+      const pGeo = new THREE.SphereGeometry(0.032, 8, 8);
+      for (let i = 0; i < 16; i++) {
+        const p = new THREE.Mesh(pGeo, earGlowMat);
+        const angle = (i / 16) * Math.PI * 2;
+        const radius = 1.15 + (i % 3) * 0.36;
+        p.position.set(Math.cos(angle) * radius, -2.1 + (i % 5) * 0.65, Math.sin(angle) * radius);
+        p.userData = { angle, radius, speed: 0.45 + (i % 4) * 0.18 };
+        robotGroup.add(p);
+        holoParticles.push(p);
+      }
+    }
+
     const orbitGroup = new THREE.Group();
-    orbitGroup.position.set(0, -0.18, 0);
+    orbitGroup.position.set(0, hologramMode ? -1.4 : -0.18, 0);
     orbitGroup.rotation.x = 0.32;
     robotGroup.add(orbitGroup);
 
     const dotGeo = new THREE.SphereGeometry(0.028, 8, 8);
     for (let i = 0; i < 32; i++) {
       const angle = (i / 32) * Math.PI * 2;
+      const radius = hologramMode ? 1.65 : 1.48;
       const dot = new THREE.Mesh(dotGeo, earGlowMat);
-      dot.position.set(Math.cos(angle) * 1.48, 0, Math.sin(angle) * 1.48);
+      dot.position.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
       orbitGroup.add(dot);
     }
 
@@ -199,18 +288,49 @@ function mountThreeRobot(container, size) {
     );
 
     const clock = new THREE.Clock();
-    let nextBlink = 2.6;
+    let nextBlink = 2.4;
 
     function animate() {
       requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
       const mode = robotState;
 
+      const baseY = hologramMode ? 0.38 : 0;
       robotGroup.position.y =
+        baseY +
         Math.sin(t * (mode === "happy" ? 4.2 : 2.1)) *
-        (mode === "happy" ? 0.13 : 0.075);
+          (mode === "happy" ? 0.13 : mode === "speaking" ? 0.1 : 0.075);
       orbitGroup.rotation.y =
-        t * (mode === "thinking" ? 2.4 : mode === "listening" ? 1.8 : 0.75);
+        t * (mode === "thinking" ? 2.5 : mode === "listening" ? 1.8 : 0.8);
+
+      if (holoRings) {
+        holoRings.rotation.y = -t * (mode === "speaking" ? 1.8 : 0.9);
+      }
+      if (leftArm && rightArm) {
+        const w =
+          mode === "speaking"
+            ? Math.sin(t * 7.5) * 0.22
+            : mode === "happy"
+            ? Math.sin(t * 5.5) * 0.28
+            : Math.sin(t * 1.8) * 0.06;
+        leftArm.rotation.z = -0.34 - w;
+        rightArm.rotation.z = 0.34 + w;
+      }
+      if (chestCore) {
+        const pulse =
+          mode === "speaking"
+            ? 1 + Math.abs(Math.sin(t * 11)) * 0.24
+            : 1 + Math.sin(t * 2.5) * 0.06;
+        chestCore.scale.set(pulse, pulse, 0.5);
+      }
+      for (const p of holoParticles) {
+        const { angle, radius, speed } = p.userData;
+        p.position.y += 0.012 * speed * (mode === "speaking" ? 1.8 : 1);
+        if (p.position.y > 1.4) p.position.y = -2.2;
+        const a = angle + t * 0.45 * speed;
+        p.position.x = Math.cos(a) * radius;
+        p.position.z = Math.sin(a) * radius;
+      }
 
       let ry = lookX;
       let rx = lookY;
@@ -221,7 +341,7 @@ function mountThreeRobot(container, size) {
       } else if (mode === "thinking") {
         ry = Math.sin(t * 2.2) * 0.24;
       } else if (mode === "speaking") {
-        ry = lookX * 0.6 + Math.sin(t * 5.2) * 0.08;
+        ry = lookX * 0.6 + Math.sin(t * 5.2) * 0.09;
       } else if (mode === "happy") {
         rz = Math.sin(t * 6) * 0.1;
       } else if (mode === "error") {
@@ -275,8 +395,16 @@ function initNexvoraWidget() {
   let voiceOn = true;
   let isListening = false;
   let loading = false;
+  let hasGreeted = false;
   let recognition = null;
   const history = [];
+
+  const waveBarsHtml = Array.from({ length: 24 })
+    .map(
+      (_, i) =>
+        `<span class="nxai-holo-bar" style="animation-delay:${((i % 7) * 0.09).toFixed(2)}s"></span>`
+    )
+    .join("");
 
   const root = document.createElement("div");
   root.id = "nxai-root";
@@ -285,7 +413,6 @@ function initNexvoraWidget() {
     <div class="nxai-panel" id="nxaiPanel" role="dialog" aria-label="NEXVORA AI Assistant">
       <div class="nxai-header">
         <div class="nxai-header-left">
-          <div class="nxai-header-avatar" id="nxaiHeaderAvatar"></div>
           <div>
             <div class="nxai-name">NEXVORA AI</div>
             <div class="nxai-status" id="nxaiStatus">Online · Ready</div>
@@ -298,6 +425,18 @@ function initNexvoraWidget() {
           <button type="button" class="nxai-icon-btn" id="nxaiCloseBtn" title="Close">✕</button>
         </div>
       </div>
+
+      <div class="nxai-holo-stage">
+        <div class="nxai-holo-scanlines"></div>
+        <div class="nxai-holo-cone"></div>
+        <div class="nxai-holo-burst" id="nxaiBurst"></div>
+        <div class="nxai-holo-wave" id="nxaiWave">${waveBarsHtml}</div>
+        <div class="nxai-float-bubble nxai-float-left"><span></span><span></span><span></span></div>
+        <div class="nxai-float-bubble nxai-float-right">&lt;/&gt;</div>
+        <div class="nxai-holo-robot" id="nxaiHoloRobot"></div>
+        <div class="nxai-holo-pad"></div>
+      </div>
+
       <div class="nxai-messages" id="nxaiMessages"></div>
       <div class="nxai-speak-bar" id="nxaiSpeakBar">
         <span>Speaking response...</span>
@@ -314,13 +453,15 @@ function initNexvoraWidget() {
       <div class="nxai-launcher-avatar" id="nxaiLauncherAvatar"></div>
       <div class="nxai-launcher-label">
         <span class="nxai-launcher-title">NEXVORA AI <span class="nxai-dot-pulse"></span></span>
-        <span class="nxai-launcher-sub">Ask me anything</span>
+        <span class="nxai-launcher-sub">Click to project hologram</span>
       </div>
     </button>
   `;
   document.body.appendChild(root);
 
   const panel = document.getElementById("nxaiPanel");
+  const burstEl = document.getElementById("nxaiBurst");
+  const waveEl = document.getElementById("nxaiWave");
   const messagesEl = document.getElementById("nxaiMessages");
   const statusEl = document.getElementById("nxaiStatus");
   const quickRow = document.getElementById("nxaiQuickRow");
@@ -332,11 +473,11 @@ function initNexvoraWidget() {
   const speakBar = document.getElementById("nxaiSpeakBar");
   const stopSpeakBtn = document.getElementById("nxaiStopSpeakBtn");
 
-  mountThreeRobot(document.getElementById("nxaiLauncherAvatar"), 62);
-  mountThreeRobot(document.getElementById("nxaiHeaderAvatar"), 52);
+  mountThreeRobot(document.getElementById("nxaiLauncherAvatar"), 62, false);
+  mountThreeRobot(document.getElementById("nxaiHoloRobot"), 184, true);
 
   const statusLabels = {
-    idle: "Online · Ready",
+    idle: "Hologram Active · Ready",
     listening: "Listening...",
     thinking: "Thinking...",
     speaking: "Speaking...",
@@ -347,6 +488,11 @@ function initNexvoraWidget() {
   function setRobotState(next) {
     robotState = next;
     if (statusEl) statusEl.textContent = statusLabels[next] || "Online";
+    if (next === "speaking" || next === "listening") {
+      waveEl.classList.add("nxai-active");
+    } else {
+      waveEl.classList.remove("nxai-active");
+    }
   }
 
   function stopSpeaking() {
@@ -462,9 +608,24 @@ function initNexvoraWidget() {
   }
 
   document.getElementById("nxaiLauncher").addEventListener("click", () => {
-    panel.classList.toggle("nxai-open");
+    const willOpen = !panel.classList.contains("nxai-open");
+    if (willOpen) {
+      playHologramChime();
+      panel.classList.add("nxai-open");
+      burstEl.classList.remove("nxai-fire");
+      void burstEl.offsetWidth;
+      burstEl.classList.add("nxai-fire");
+      if (!hasGreeted && voiceOn) {
+        hasGreeted = true;
+        setTimeout(() => speakText(lang === "hi" ? WELCOME_HI : WELCOME_EN), 340);
+      }
+    } else {
+      stopSpeaking();
+      panel.classList.remove("nxai-open");
+    }
   });
   document.getElementById("nxaiMinBtn").addEventListener("click", () => {
+    stopSpeaking();
     panel.classList.remove("nxai-open");
   });
   document.getElementById("nxaiCloseBtn").addEventListener("click", () => {

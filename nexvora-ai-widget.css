@@ -175,6 +175,179 @@
   border-color: rgba(0, 212, 255, 0.55);
 }
 
+/* 3D HOLOGRAM PROJECTOR STAGE */
+.nxai-holo-stage {
+  position: relative;
+  height: 192px;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at bottom,
+    rgba(0, 185, 255, 0.3) 0%,
+    rgba(124, 58, 237, 0.18) 38%,
+    rgba(4, 8, 18, 0.98) 76%
+  );
+  border-bottom: 1px solid rgba(0, 212, 255, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nxai-holo-scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.24;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 229, 255, 0.22) 0px,
+    rgba(0, 229, 255, 0.22) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+.nxai-holo-cone {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 280px;
+  height: 186px;
+  pointer-events: none;
+  clip-path: polygon(32% 100%, 68% 100%, 100% 0%, 0% 0%);
+  background: linear-gradient(
+    0deg,
+    rgba(0, 235, 255, 0.54) 0%,
+    rgba(139, 92, 246, 0.24) 48%,
+    rgba(0, 180, 255, 0.02) 100%
+  );
+  filter: blur(6px);
+}
+
+.nxai-holo-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: bottom center;
+  background: radial-gradient(
+    ellipse at 50% 100%,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(0, 240, 255, 0.78) 28%,
+    rgba(139, 92, 246, 0.45) 58%,
+    transparent 82%
+  );
+}
+
+.nxai-holo-burst.nxai-fire {
+  animation: nxaiBeamBurst 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes nxaiBeamBurst {
+  0% { opacity: 0.98; transform: scaleY(0.1); }
+  100% { opacity: 0; transform: scaleY(1.45); }
+}
+
+.nxai-holo-wave {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 24px;
+  height: 54px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 3px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.nxai-holo-bar {
+  width: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(0deg, #7c3aed, #00b4ff, #67e8f9);
+  height: 12px;
+  transition: height 0.2s ease;
+}
+
+.nxai-holo-wave.nxai-active .nxai-holo-bar {
+  animation: nxaiWaveBar 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes nxaiWaveBar {
+  0% { height: 10px; }
+  100% { height: 50px; }
+}
+
+.nxai-float-bubble {
+  position: absolute;
+  top: 24px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  animation: nxaiFloatY 3.2s ease-in-out infinite;
+}
+
+.nxai-float-left {
+  left: 18px;
+  border: 1px solid rgba(232, 121, 249, 0.8);
+  background: rgba(217, 70, 239, 0.16);
+  box-shadow: 0 0 18px rgba(217, 70, 239, 0.52);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nxai-float-left span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f0abfc;
+  box-shadow: 0 0 8px #f0abfc;
+}
+
+.nxai-float-right {
+  right: 18px;
+  border: 1px solid rgba(103, 232, 249, 0.82);
+  background: rgba(34, 211, 238, 0.16);
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.52);
+  color: #a5f3fc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  animation-delay: 0.7s;
+}
+
+@keyframes nxaiFloatY {
+  0%, 100% { transform: translateY(-4px); }
+  50% { transform: translateY(4px); }
+}
+
+.nxai-holo-robot {
+  position: relative;
+  z-index: 2;
+  width: 184px;
+  height: 184px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nxai-holo-pad {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 96px;
+  height: 4px;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 0 20px 5px #00e5ff;
+  pointer-events: none;
+}
+
 .nxai-messages {
   flex: 1;
   overflow-y: auto;
