@@ -650,13 +650,37 @@ function initNexvoraWidget() {
     } catch {}
   }
 
-  function appendMessage(role, text, actions = []) {
+  function appendMessage(role, text, actions = [], previews = []) {
     const wrap = document.createElement("div");
     wrap.className = `nxai-msg-wrap ${role === "user" ? "nxai-user" : "nxai-bot"}`;
     const bubble = document.createElement("div");
     bubble.className = "nxai-bubble";
     bubble.textContent = text;
     wrap.appendChild(bubble);
+
+    if (previews && previews.length) {
+      const pRow = document.createElement("div");
+      pRow.className = "nxai-previews-row";
+      previews.forEach((site) => {
+        const card = document.createElement("a");
+        card.className = "nxai-preview-card";
+        card.href = site.url;
+        card.target = "_blank";
+        card.rel = "noopener noreferrer";
+        card.innerHTML = `
+          <div class="nxai-preview-img-wrap">
+            <img class="nxai-preview-img" src="${site.image}" alt="${site.name}" loading="lazy" />
+            <span class="nxai-preview-badge">LIVE ↗</span>
+          </div>
+          <div class="nxai-preview-meta">
+            <div class="nxai-preview-title">${site.name}</div>
+            <div class="nxai-preview-cat">${site.category}</div>
+          </div>
+        `;
+        pRow.appendChild(card);
+      });
+      wrap.appendChild(pRow);
+    }
 
     if (actions && actions.length) {
       const row = document.createElement("div");
@@ -720,7 +744,7 @@ function initNexvoraWidget() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Unable to respond right now.");
       const reply = String(data.reply || "");
-      appendMessage("assistant", reply, data.actions || []);
+      appendMessage("assistant", reply, data.actions || [], data.previews || []);
       history.push({ role: "assistant", text: reply });
       setRobotState(data.mood === "happy" ? "happy" : "idle");
       if (voiceOn && reply) speakText(reply);
