@@ -814,35 +814,92 @@ function initNexvoraWidget() {
       appendMessage(
         "assistant",
         lang === "hi"
-          ? "आपका ब्राउज़र वॉइस इनपुट सपोर्ट नहीं करता।"
-          : "Voice recognition is not supported in this browser."
+          ? "आपका ब्राउज़र वॉइस इनपुट सपोर्ट नहीं करता। कृपया Chrome या Edge का उपयोग करें।"
+          : "Voice recognition works best in Chrome or Edge. Please try Chrome/Edge or type below."
       );
       return;
     }
     stopSpeaking();
+    let capturedText = "";
+    let alreadySent = false;
+
     recognition = new Rec();
     recognition.lang = lang === "hi" ? "hi-IN" : "en-IN";
-    recognition.interimResults = false;
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      isListening = true;
+      micBtn.classList.add("nxai-listening");
+      inputEl.placeholder =
+        lang === "hi" ? "🎙️ सुन रही हूँ... अब बोलिए!" : "🎙️ Listening... Speak now!";
+      setRobotState("listening");
+    };
+
     recognition.onresult = (ev) => {
-      const t = ev.results?.[0]?.[0]?.transcript || "";
+      let full = "";
+      let isFinal = false;
+      for (let i = 0; i < ev.results.length; i++) {
+        const item = ev.results[i];
+        full += item?.[0]?.transcript || "";
+        if (item?.isFinal) isFinal = true;
+      }
+      capturedText = full.trim();
+      inputEl.value = capturedText;
+
+      if (isFinal && capturedText && !alreadySent) {
+        alreadySent = true;
+        isListening = false;
+        micBtn.classList.remove("nxai-listening");
+        try { recognition.stop(); } catch {}
+        sendMessage(capturedText);
+      }
+    };
+
+    recognition.onerror = (ev) => {
       isListening = false;
       micBtn.classList.remove("nxai-listening");
-      if (t.trim()) sendMessage(t.trim());
+      const code = ev?.error || "";
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        liveTalk = false;
+        talkBtn.textContent = "🎙️ Talk";
+        appendMessage(
+          "assistant",
+          lang === "hi"
+            ? "माइक्रोफ़ोन की अनुमति बंद है। कृपया ब्राउज़र के एड्रेस बार में माइक Allow करें और दोबारा बोलें।"
+            : "Microphone permission is blocked. Please allow Microphone access in your browser address bar and tap the mic again."
+        );
+        setRobotState("error");
+      } else if (code === "no-speech") {
+        setRobotState("idle");
+      } else if (code !== "aborted") {
+        setRobotState("error");
+        setTimeout(() => setRobotState("idle"), 1600);
+      }
     };
-    recognition.onerror = () => {
-      isListening = false;
-      micBtn.classList.remove("nxai-listening");
-      setRobotState("error");
-      setTimeout(() => setRobotState("idle"), 1600);
-    };
+
     recognition.onend = () => {
       isListening = false;
       micBtn.classList.remove("nxai-listening");
+      inputEl.placeholder =
+        lang === "hi"
+          ? "कौस्तुभ या नेक्सवोरा वेब के बारे में पूछें..."
+          : "Ask about Kaustubh, projects, or NEXVORA...";
+      if (capturedText && !alreadySent) {
+        alreadySent = true;
+        sendMessage(capturedText);
+      }
     };
+
     isListening = true;
     micBtn.classList.add("nxai-listening");
     setRobotState("listening");
-    try { recognition.start(); } catch {}
+    try { recognition.start(); } catch {
+      isListening = false;
+      micBtn.classList.remove("nxai-listening");
+      setRobotState("idle");
+    }
   }
 
   talkBtn.addEventListener("click", () => {
