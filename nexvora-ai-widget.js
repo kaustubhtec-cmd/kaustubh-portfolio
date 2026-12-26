@@ -32,7 +32,10 @@ const QUICK_HINGLISH = [
 
 function cleanSpeechText(raw) {
   return String(raw || "")
-    .replace(/NEXVORA\.WEB/gi, "Nexvora Web")
+    .replace(/NEXVORA\.WEB/gi, "Nex-vora Web")
+    .replace(/NEXVORA\s+AI/gi, "Nex-vora A I")
+    .replace(/\bNEXVORA\b/gi, "Nex-vora")
+    .replace(/\bCEO\b/g, "C E O")
     .replace(/UI\s*\/\s*UX/gi, "U I and U X")
     .replace(/₹1,00,000/g, "1 lakh rupees")
     .replace(/₹([0-9,]+)/g, "$1 rupees")
