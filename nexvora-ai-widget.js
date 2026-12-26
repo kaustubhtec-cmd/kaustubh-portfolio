@@ -803,8 +803,8 @@ function initNexvoraWidget() {
       </div>
       <div class="nxai-quick-row" id="nxaiQuickRow"></div>
       <form class="nxai-form" id="nxaiForm">
-        <button type="button" class="nxai-mic-btn" id="nxaiMicBtn" title="Hold to record voice & release to send">🎙️ Hold</button>
-        <input type="text" class="nxai-input" id="nxaiInput" placeholder="Ask about Kaustubh, projects, or NEXVORA..." />
+        <button type="button" class="nxai-mic-btn" id="nxaiMicBtn" title="Click and speak — analyzes automatically">🎙️</button>
+        <input type="text" class="nxai-input" id="nxaiInput" placeholder="Ask about Kaustubh, time, GK, or NEXVORA..." />
         <button type="submit" class="nxai-send-btn" id="nxaiSendBtn" title="Send">➤</button>
       </form>
     </div>
@@ -1166,6 +1166,20 @@ function initNexvoraWidget() {
     setRobotState("thinking");
 
     try {
+      const now = new Date();
+      const clientTimezone =
+        Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata";
+      const clientTime = now.toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+      });
+      const clientDate = now.toLocaleDateString("en-IN", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
       const res = await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1173,6 +1187,9 @@ function initNexvoraWidget() {
           message: trimmed,
           lang,
           site: "portfolio",
+          clientTime,
+          clientDate,
+          clientTimezone,
           history: history.slice(-6),
         }),
       });
@@ -1251,10 +1268,10 @@ function initNexvoraWidget() {
   function setMicUi(active) {
     if (active) {
       micBtn.classList.add("nxai-listening");
-      micBtn.textContent = lang === "hi" ? "🔴 भेजें" : "🔴 Release";
+      micBtn.textContent = "🔴";
     } else {
       micBtn.classList.remove("nxai-listening");
-      micBtn.textContent = lang === "hi" ? "🎙️ बोलें" : "🎙️ Hold";
+      micBtn.textContent = "🎙️";
     }
   }
 
@@ -1414,29 +1431,17 @@ function initNexvoraWidget() {
     }
   });
 
-  micBtn.addEventListener("contextmenu", (e) => e.preventDefault());
-  micBtn.addEventListener("mousedown", () => {
+  micBtn.addEventListener("click", () => {
     if (isListening) {
       holdingMic = false;
       try { recognition && recognition.stop(); } catch {}
+      isListening = false;
+      setMicUi(false);
+      setRobotState("idle");
     } else {
-      startVoiceListening(true);
+      startVoiceListening(false);
     }
   });
-  micBtn.addEventListener("mouseup", () => stopHoldAndSend());
-  micBtn.addEventListener("touchstart", (e) => {
-    e.preventDefault();
-    if (isListening) {
-      holdingMic = false;
-      try { recognition && recognition.stop(); } catch {}
-    } else {
-      startVoiceListening(true);
-    }
-  }, { passive: false });
-  micBtn.addEventListener("touchend", (e) => {
-    e.preventDefault();
-    stopHoldAndSend();
-  }, { passive: false });
 
   formEl.addEventListener("submit", (e) => {
     e.preventDefault();
