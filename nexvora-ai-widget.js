@@ -558,13 +558,45 @@ function initNexvoraWidget() {
       }
     } catch {}
 
-    // 2. Fallback: Browser SpeechSynthesis
+    // 2. Fallback: Realistic Female ("Girl") Browser Neural Voice
     if (!("speechSynthesis" in window)) return;
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = lang === "hi" ? "hi-IN" : "en-IN";
-      u.rate = 1.02;
+      u.rate = 0.99;
+      u.pitch = 1.08;
+      const voices = window.speechSynthesis.getVoices();
+      const patterns =
+        lang === "hi"
+          ? [/swara/i, /google.*हिन्दी/i, /google.*hindi/i, /lekha/i, /kalpana/i, /female/i]
+          : [
+              /aria.*natural/i,
+              /jenny.*natural/i,
+              /neerja.*natural/i,
+              /sonia.*natural/i,
+              /google uk english female/i,
+              /google us english/i,
+              /samantha/i,
+              /zira/i,
+              /heera/i,
+              /victoria/i,
+              /karen/i,
+              /female/i,
+            ];
+      let chosen = null;
+      for (const p of patterns) {
+        chosen = voices.find((v) => p.test(v.name));
+        if (chosen) break;
+      }
+      if (!chosen) {
+        chosen = voices.find((v) =>
+          lang === "hi"
+            ? v.lang.toLowerCase().startsWith("hi")
+            : v.lang.toLowerCase().startsWith("en")
+        );
+      }
+      if (chosen) u.voice = chosen;
       u.onstart = () => {
         speakBar.classList.add("nxai-active");
         setRobotState("speaking");
