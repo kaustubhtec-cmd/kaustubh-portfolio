@@ -1,6 +1,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js";
 
 const API_URL = "https://nexvora-web.vercel.app/api/nexvora-ai";
+const VOICE_API_URL = "https://nexvora-web.vercel.app/api/nexvora-ai/voice";
 const WELCOME_EN =
   "Hey! I'm NEXVORA AI. Welcome to Kaustubh's portfolio. I'm here to help you explore his work, skills, projects and Web NEXVORA. What would you like to know?";
 const WELCOME_HI =
@@ -495,17 +496,72 @@ function initNexvoraWidget() {
     }
   }
 
+  let activeAudio = null;
+  let activeAudioUrl = null;
+
   function stopSpeaking() {
+    if (activeAudio) {
+      try {
+        activeAudio.pause();
+        activeAudio.currentTime = 0;
+      } catch {}
+      activeAudio = null;
+    }
+    if (activeAudioUrl) {
+      URL.revokeObjectURL(activeAudioUrl);
+      activeAudioUrl = null;
+    }
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     speakBar.classList.remove("nxai-active");
     setRobotState("idle");
   }
 
-  function speakText(text) {
-    if (!voiceOn || !("speechSynthesis" in window)) return;
+  async function speakText(text) {
+    if (!voiceOn) return;
+    const clean = text.replace(/[•↗*#`_]/g, " ").replace(/\s+/g, " ").trim();
+    if (!clean) return;
+    stopSpeaking();
+
+    // 1. Try ElevenLabs Neural Voice Pack
+    try {
+      const res = await fetch(VOICE_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: clean.slice(0, 1800) }),
+      });
+      if (res.ok && (res.headers.get("content-type") || "").includes("audio")) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        activeAudio = audio;
+        activeAudioUrl = url;
+        audio.onplay = () => {
+          speakBar.classList.add("nxai-active");
+          setRobotState("speaking");
+        };
+        audio.onended = () => {
+          speakBar.classList.remove("nxai-active");
+          setRobotState("happy");
+          if (activeAudioUrl === url) {
+            URL.revokeObjectURL(url);
+            activeAudioUrl = null;
+          }
+          activeAudio = null;
+          setTimeout(() => setRobotState("idle"), 1800);
+        };
+        audio.onerror = () => {
+          speakBar.classList.remove("nxai-active");
+          setRobotState("idle");
+        };
+        await audio.play();
+        return;
+      }
+    } catch {}
+
+    // 2. Fallback: Browser SpeechSynthesis
+    if (!("speechSynthesis" in window)) return;
     try {
       window.speechSynthesis.cancel();
-      const clean = text.replace(/[•↗*#`_]/g, " ").replace(/\s+/g, " ").trim();
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = lang === "hi" ? "hi-IN" : "en-IN";
       u.rate = 1.02;
