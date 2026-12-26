@@ -325,39 +325,133 @@ function mountThreeRobot(container, size, hologramMode = false) {
     visorRim.position.set(0, -0.02, 0.84);
     headGroup.add(visorRim);
 
-    const eyeGeo = new THREE.CapsuleGeometry(0.115, 0.16, 10, 18);
-    const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
-    leftEye.position.set(-0.27, 0.02, 0.96);
-    headGroup.add(leftEye);
+    // LED Pixel-Art Emoji Face Display inside the robot's obsidian visor!
+    const faceCanvas = document.createElement("canvas");
+    faceCanvas.width = 256;
+    faceCanvas.height = 192;
+    const faceCtx = faceCanvas.getContext("2d");
+    const faceTexture = new THREE.CanvasTexture(faceCanvas);
+    faceTexture.magFilter = THREE.NearestFilter;
+    faceTexture.minFilter = THREE.NearestFilter;
 
-    const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
-    rightEye.position.set(0.27, 0.02, 0.96);
-    headGroup.add(rightEye);
-
-    const browGeo = new THREE.CapsuleGeometry(0.024, 0.16, 8, 12);
-    const leftBrow = new THREE.Mesh(browGeo, eyeMat);
-    leftBrow.rotation.z = Math.PI / 2 + 0.12;
-    leftBrow.position.set(-0.27, 0.28, 0.95);
-    headGroup.add(leftBrow);
-
-    const rightBrow = new THREE.Mesh(browGeo, eyeMat);
-    rightBrow.rotation.z = Math.PI / 2 - 0.12;
-    rightBrow.position.set(0.27, 0.28, 0.95);
-    headGroup.add(rightBrow);
-
-    const coolShades = new THREE.Mesh(
-      new THREE.BoxGeometry(0.92, 0.22, 0.12),
-      new THREE.MeshStandardMaterial({
-        color: 0x020617,
-        emissive: 0x00e5ff,
-        emissiveIntensity: 0.75,
-        metalness: 0.95,
-        roughness: 0.05,
-      })
+    const faceScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.16, 0.86),
+      new THREE.MeshBasicMaterial({ map: faceTexture, transparent: true, toneMapped: false })
     );
-    coolShades.position.set(0, 0.04, 1.0);
+    faceScreen.position.set(0, -0.02, 0.99);
+    headGroup.add(faceScreen);
+
+    function drawPixelGrid(rows, palette, glowColor) {
+      if (!faceCtx) return;
+      faceCtx.clearRect(0, 0, 256, 192);
+      const pxW = 256 / 16;
+      const pxH = 192 / 12;
+      faceCtx.shadowColor = glowColor;
+      faceCtx.shadowBlur = 10;
+      for (let r = 0; r < Math.min(12, rows.length); r++) {
+        const line = rows[r];
+        for (let c = 0; c < Math.min(16, line.length); c++) {
+          const color = palette[line[c]];
+          if (!color) continue;
+          faceCtx.fillStyle = color;
+          faceCtx.fillRect(Math.floor(c * pxW) + 2, Math.floor(r * pxH) + 2, Math.ceil(pxW) - 4, Math.ceil(pxH) - 4);
+        }
+      }
+      faceTexture.needsUpdate = true;
+    }
+
+    function renderPixelFace(mood, mode, isBlinking, isSlapped, isPunching, t) {
+      const speakOpen = mode === "speaking" && Math.sin(t * 16) > 0;
+      const tearTick = Math.floor(t * 4) % 2;
+      if (isSlapped) {
+        drawPixelGrid([
+          "................","..YY........YY..",".Y..Y......Y..Y.","..YY........YY..",
+          "................","......OOOO......",".....O....O.....",".....O....O.....",
+          "......OOOO......","................","................","................"
+        ], { Y: "#FACC15", O: "#FF6B35" }, "#FACC15");
+        return;
+      }
+      if (isPunching || mood === "angry") {
+        drawPixelGrid([
+          "................","..RR........RR..","...RR......RR...","..RRR......RRR..",
+          "..RRR......RRR..","................","................",".....RRRRRR.....",
+          "....RR....RR....","....R......R....","................","................"
+        ], { R: "#FF3B30" }, "#FF3B30");
+        return;
+      }
+      if (mood === "happy") {
+        drawPixelGrid([
+          "................","................","...CC......CC...","..C..C....C..C..",
+          "................",".PP..........PP.",".PP..........PP.","....CC....CC....",
+          ".....CCCCCC.....", speakOpen ? "......WWWW......" : "................",
+          "................","................"
+        ], { C: "#00E5FF", P: "#FF66B2", W: "#FFFFFF" }, "#00E5FF");
+        return;
+      }
+      if (mood === "sad") {
+        drawPixelGrid([
+          "................","................","...BB......BB...","..BBB......BBB..",
+          "..BBB......BBB..", tearTick ? "..TT........TT.." : "................",
+          tearTick ? "..TT........TT.." : "..TT........TT..",".....BBBBBB.....",
+          "....BB....BB....","...B........B...","................","................"
+        ], { B: "#60A5FA", T: "#00E5FF" }, "#3B82F6");
+        return;
+      }
+      if (mood === "cool") {
+        drawPixelGrid([
+          "................","................",".CCCCCCCCCCCCCC.",".CGGGGC..CGGGGC.",
+          ".CGGGGC..CGGGGC.","..CCCC....CCCC..","................",".........CCC....",
+          ".....CCCCC......", speakOpen ? "......CCC......." : "................",
+          "................","................"
+        ], { C: "#00E5FF", G: "#0F172A" }, "#00E5FF");
+        return;
+      }
+      if (mood === "wink") {
+        drawPixelGrid([
+          "................","................","...CC...........","..CCCC....CCCC..",
+          "..CCCC..........","................","....CCCCCCCC....",".....CCPPCC.....",
+          "......PPPP......","......PPPP......","................","................"
+        ], { C: "#00E5FF", P: "#FF5C8A" }, "#00E5FF");
+        return;
+      }
+      if (mood === "laugh") {
+        drawPixelGrid([
+          "................","..CC........CC..","...CC......CC...","..CC........CC..",
+          "................",".TT..WWWWWW..TT.",".TT.WWRRRRWW.TT.","....WWRRRRWW....",
+          ".....WWWWWW.....","................","................","................"
+        ], { C: "#00E5FF", T: "#38BDF8", W: "#FFFFFF", R: "#FF5C8A" }, "#00E5FF");
+        return;
+      }
+      if (isBlinking) {
+        drawPixelGrid([
+          "................","................","................","..CCCC....CCCC..",
+          "................","................","................",
+          speakOpen ? ".....CCCCCC....." : ".....CC..CC.....",
+          speakOpen ? ".....CCCCCC....." : "......CCCC......",
+          "................","................","................"
+        ], { C: "#00E5FF" }, "#00E5FF");
+      } else {
+        drawPixelGrid([
+          "................","................","...CC......CC...","..CCCC....CCCC..",
+          "..CCCC....CCCC..","...CC......CC...","................",
+          speakOpen ? "....CCCCCCCC...." : "................",
+          speakOpen ? ".....CCCCCC....." : "......CCCC......",
+          "................","................","................"
+        ], { C: "#00E5FF" }, "#00E5FF");
+      }
+    }
+
+    const eyeGeo = new THREE.BoxGeometry(0.001, 0.001, 0.001);
+    const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+    leftEye.visible = false;
+    const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+    rightEye.visible = false;
+    const leftBrow = new THREE.Mesh(eyeGeo, eyeMat);
+    leftBrow.visible = false;
+    const rightBrow = new THREE.Mesh(eyeGeo, eyeMat);
+    rightBrow.visible = false;
+    const coolShades = new THREE.Mesh(eyeGeo, eyeMat);
     coolShades.visible = false;
-    headGroup.add(coolShades);
 
     const dizzyStars = new THREE.Group();
     dizzyStars.position.set(0, 1.08, 0);
@@ -377,16 +471,8 @@ function mountThreeRobot(container, size, hologramMode = false) {
     headGroup.add(dizzyStars);
 
     const mouthGroup = new THREE.Group();
-    mouthGroup.position.set(0, -0.26, 0.95);
+    mouthGroup.visible = false;
     const mouthBars = [];
-    for (let i = -1; i <= 1; i++) {
-      const bar = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.08, 8, 12), mouthMat);
-      bar.position.set(i * 0.1, 0, 0);
-      bar.rotation.z = Math.PI / 2;
-      mouthGroup.add(bar);
-      mouthBars.push(bar);
-    }
-    headGroup.add(mouthGroup);
 
     for (const side of [-1, 1]) {
       const earBase = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.18, 24), darkTrim);
@@ -667,11 +753,15 @@ function mountThreeRobot(container, size, hologramMode = false) {
       }
 
       let blinkY = 1;
+      let isBlinking = false;
       if (t >= nextBlink) {
         const el = t - nextBlink;
-        if (el < 0.16) blinkY = Math.max(0.08, Math.abs(Math.cos((el / 0.16) * Math.PI)));
-        else nextBlink = t + 2.8 + Math.random() * 2.6;
+        if (el < 0.16) {
+          isBlinking = true;
+          blinkY = Math.max(0.08, Math.abs(Math.cos((el / 0.16) * Math.PI)));
+        } else nextBlink = t + 2.8 + Math.random() * 2.6;
       }
+      renderPixelFace(mood, mode, isBlinking, isSlapped, isPunching, t);
       if (isSlapped) {
         leftEye.scale.set(1.25, 0.38, 1);
         rightEye.scale.set(0.85, 1.15, 1);
@@ -777,6 +867,8 @@ function initNexvoraWidget() {
           <button type="button" class="nxai-mood-btn" data-mood="angry" title="Angry">😠</button>
           <button type="button" class="nxai-mood-btn" data-mood="sad" title="Sad">😢</button>
           <button type="button" class="nxai-mood-btn" data-mood="cool" title="Cool">😎</button>
+          <button type="button" class="nxai-mood-btn" data-mood="wink" title="Wink">😜</button>
+          <button type="button" class="nxai-mood-btn" data-mood="laugh" title="Laugh">😂</button>
         </div>
         <div class="nxai-mood-group">
           <button type="button" class="nxai-stunt-btn" data-stunt="flip">⚡ Flip</button>
