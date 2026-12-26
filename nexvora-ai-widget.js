@@ -654,7 +654,7 @@ function initNexvoraWidget() {
       </div>
       <div class="nxai-quick-row" id="nxaiQuickRow"></div>
       <form class="nxai-form" id="nxaiForm">
-        <button type="button" class="nxai-mic-btn" id="nxaiMicBtn" title="Voice Input">🎙️</button>
+        <button type="button" class="nxai-mic-btn" id="nxaiMicBtn" title="Hold to record voice & release to send">🎙️ Hold</button>
         <input type="text" class="nxai-input" id="nxaiInput" placeholder="Ask about Kaustubh, projects, or NEXVORA..." />
         <button type="submit" class="nxai-send-btn" id="nxaiSendBtn" title="Send">➤</button>
       </form>
@@ -1050,8 +1050,19 @@ function initNexvoraWidget() {
 
   let holdMode = false;
   let holdingMic = false;
+  let holdStartMs = 0;
   let capturedSpeech = "";
   let speechSent = false;
+
+  function setMicUi(active) {
+    if (active) {
+      micBtn.classList.add("nxai-listening");
+      micBtn.textContent = lang === "hi" ? "🔴 भेजें" : "🔴 Release";
+    } else {
+      micBtn.classList.remove("nxai-listening");
+      micBtn.textContent = lang === "hi" ? "🎙️ बोलें" : "🎙️ Hold";
+    }
+  }
 
   function startVoiceListening(isHold = false) {
     if (isListening) return;
@@ -1060,26 +1071,27 @@ function initNexvoraWidget() {
       appendMessage(
         "assistant",
         lang === "hi"
-          ? "आपका ब्राउज़र वॉइस इनपुट सपोर्ट नहीं करता। कृपया Chrome या Edge का उपयोग करें।"
-          : "Voice recognition works best in Chrome or Edge. Please try Chrome/Edge or type below."
+          ? "माइक्रोफ़ोन के लिए कृपया Google Chrome या Microsoft Edge का उपयोग करें।"
+          : "Microphone voice input requires Google Chrome or Microsoft Edge. Please open in Chrome/Edge or type below."
       );
       return;
     }
     stopSpeaking();
     holdMode = isHold;
     holdingMic = isHold;
+    holdStartMs = Date.now();
     capturedSpeech = "";
     speechSent = false;
 
     recognition = new Rec();
-    recognition.lang = lang === "hi" ? "hi-IN" : "en-IN";
-    recognition.continuous = isHold;
+    recognition.lang = lang === "hi" ? "hi-IN" : "en-US";
+    recognition.continuous = false;
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
 
     recognition.onstart = () => {
       isListening = true;
-      micBtn.classList.add("nxai-listening");
+      setMicUi(true);
       inputEl.placeholder = isHold
         ? lang === "hi"
           ? "🔴 रिकॉर्ड हो रहा है... भेजने के लिए छोड़ें!"
@@ -1098,22 +1110,25 @@ function initNexvoraWidget() {
         full += item?.[0]?.transcript || "";
         if (item?.isFinal) isFinal = true;
       }
-      capturedSpeech = full.trim();
-      inputEl.value = capturedSpeech;
+      const trimmed = full.trim();
+      if (trimmed) {
+        capturedSpeech = trimmed;
+        inputEl.value = capturedSpeech;
+      }
 
-      if (!holdMode && isFinal && capturedSpeech && !speechSent) {
+      if (!holdingMic && isFinal && trimmed && !speechSent) {
         speechSent = true;
         isListening = false;
-        micBtn.classList.remove("nxai-listening");
+        setMicUi(false);
         try { recognition.stop(); } catch {}
-        sendMessage(capturedSpeech);
+        sendMessage(trimmed);
       }
     };
 
     recognition.onerror = (ev) => {
       isListening = false;
       holdingMic = false;
-      micBtn.classList.remove("nxai-listening");
+      setMicUi(false);
       const code = ev?.error || "";
       if (code === "not-allowed" || code === "service-not-allowed") {
         liveTalk = false;
@@ -1122,20 +1137,20 @@ function initNexvoraWidget() {
           "assistant",
           lang === "hi"
             ? "माइक्रोफ़ोन की अनुमति बंद है। कृपया ब्राउज़र के एड्रेस बार में माइक Allow करें और दोबारा बोलें।"
-            : "Microphone permission is blocked. Please allow Microphone access in your browser address bar and hold the mic button to speak."
+            : "Microphone permission is blocked. Click the lock/mic icon in your browser address bar, allow Microphone, and hold the mic button again."
         );
         setRobotState("error");
       } else if (code === "no-speech") {
+        showBubble(lang === "hi" ? "आवाज़ नहीं सुनाई दी — दोबारा बोलें" : "Didn't hear you — hold & speak clearly", 2000);
         setRobotState("idle");
       } else if (code !== "aborted") {
-        setRobotState("error");
-        setTimeout(() => setRobotState("idle"), 1600);
+        setRobotState("idle");
       }
     };
 
     recognition.onend = () => {
       isListening = false;
-      micBtn.classList.remove("nxai-listening");
+      setMicUi(false);
       inputEl.placeholder =
         lang === "hi"
           ? "कौस्तुभ या नेक्सवोरा वेब के बारे में पूछें..."
@@ -1144,25 +1159,33 @@ function initNexvoraWidget() {
         speechSent = true;
         const finalMsg = capturedSpeech;
         capturedSpeech = "";
+        holdingMic = false;
         sendMessage(finalMsg);
       } else {
+        holdingMic = false;
         setRobotState("idle");
       }
     };
 
     isListening = true;
-    micBtn.classList.add("nxai-listening");
+    setMicUi(true);
     setRobotState("listening");
     try { recognition.start(); } catch {
       isListening = false;
       holdingMic = false;
-      micBtn.classList.remove("nxai-listening");
+      setMicUi(false);
       setRobotState("idle");
     }
   }
 
   function stopHoldAndSend() {
     if (!holdingMic) return;
+    const heldMs = Date.now() - holdStartMs;
+    if (heldMs < 350) {
+      holdingMic = false;
+      holdMode = false;
+      return;
+    }
     holdingMic = false;
     if (recognition) {
       try { recognition.stop(); } catch {}
@@ -1173,10 +1196,10 @@ function initNexvoraWidget() {
         const finalMsg = capturedSpeech;
         capturedSpeech = "";
         isListening = false;
-        micBtn.classList.remove("nxai-listening");
+        setMicUi(false);
         sendMessage(finalMsg);
       }
-    }, 280);
+    }, 320);
   }
 
   talkBtn.addEventListener("click", () => {
@@ -1191,26 +1214,35 @@ function initNexvoraWidget() {
       if (isListening && recognition) {
         try { recognition.stop(); } catch {}
         isListening = false;
-        micBtn.classList.remove("nxai-listening");
+        setMicUi(false);
       }
       stopSpeaking();
     }
   });
 
-  micBtn.style.touchAction = "none";
-  micBtn.style.userSelect = "none";
-  micBtn.title = "Hold to record voice, release to send";
   micBtn.addEventListener("contextmenu", (e) => e.preventDefault());
-  micBtn.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    try { micBtn.setPointerCapture(e.pointerId); } catch {}
-    startVoiceListening(true);
+  micBtn.addEventListener("mousedown", () => {
+    if (isListening) {
+      holdingMic = false;
+      try { recognition && recognition.stop(); } catch {}
+    } else {
+      startVoiceListening(true);
+    }
   });
-  micBtn.addEventListener("pointerup", (e) => {
+  micBtn.addEventListener("mouseup", () => stopHoldAndSend());
+  micBtn.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    if (isListening) {
+      holdingMic = false;
+      try { recognition && recognition.stop(); } catch {}
+    } else {
+      startVoiceListening(true);
+    }
+  }, { passive: false });
+  micBtn.addEventListener("touchend", (e) => {
     e.preventDefault();
     stopHoldAndSend();
-  });
-  micBtn.addEventListener("pointercancel", () => stopHoldAndSend());
+  }, { passive: false });
 
   formEl.addEventListener("submit", (e) => {
     e.preventDefault();
