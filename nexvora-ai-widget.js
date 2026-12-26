@@ -37,8 +37,17 @@ function cleanSpeechText(raw) {
 
 let robotState = "idle";
 let robotFaceMood = "normal";
+let robotTheme = "silver";
 let robotAction = null;
 let robotClockTime = 0;
+
+const THEME_PALETTES = {
+  silver: { body: 0xe8eef8, crest: 0x1d4ed8, glow: 0x00c8ff, ring: 0x00e5ff },
+  gold: { body: 0xf5c542, crest: 0xb91c1c, glow: 0x38bdf8, ring: 0xfacc15 },
+  dark: { body: 0x262f42, crest: 0x7c3aed, glow: 0xa855f7, ring: 0xc084fc },
+  pink: { body: 0xf9d5e5, crest: 0xdb2777, glow: 0xf472b6, ring: 0xf472b6 },
+  green: { body: 0xd1fae5, crest: 0x059669, glow: 0x10b981, ring: 0x34d399 },
+};
 
 function playEffectSound(kind) {
   try {
@@ -46,38 +55,134 @@ function playEffectSound(kind) {
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
     if (kind === "slap") {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
       osc.type = "triangle";
       osc.frequency.setValueAtTime(520, now);
       osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
-      osc.frequency.exponentialRampToValueAtTime(310, now + 0.28);
-      gain.gain.setValueAtTime(0.16, now);
+      osc.frequency.exponentialRampToValueAtTime(320, now + 0.28);
+      gain.gain.setValueAtTime(0.18, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + 0.35);
-    } else {
+      setTimeout(() => ctx.close().catch(() => {}), 500);
+    } else if (kind === "flip") {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(280, now);
-      osc.frequency.exponentialRampToValueAtTime(1120, now + 0.22);
-      osc.frequency.exponentialRampToValueAtTime(420, now + 0.45);
-      gain.gain.setValueAtTime(0.09, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(1280, now + 0.36);
+      osc.frequency.exponentialRampToValueAtTime(180, now + 0.85);
+      gain.gain.setValueAtTime(0.01, now);
+      gain.gain.linearRampToValueAtTime(0.14, now + 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + 0.5);
+      osc.stop(now + 0.92);
+      setTimeout(() => ctx.close().catch(() => {}), 1100);
+    } else if (kind === "spin") {
+      const osc = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      const gain = ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(980, now + 0.5);
+      osc.frequency.exponentialRampToValueAtTime(280, now + 1.05);
+      lfo.frequency.setValueAtTime(18, now);
+      lfoGain.gain.setValueAtTime(65, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      lfo.start(now);
+      osc.start(now);
+      lfo.stop(now + 1.12);
+      osc.stop(now + 1.12);
+      setTimeout(() => ctx.close().catch(() => {}), 1300);
+    } else if (kind === "dance") {
+      const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 739.99, 880, 783.99, 523.25, 659.25, 783.99, 1046.5];
+      const bass = [130.81, 130.81, 146.83, 164.81, 130.81, 196.0];
+      notes.forEach((freq, i) => {
+        const t0 = now + i * 0.18;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "triangle";
+        o.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(0.11, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(t0);
+        o.stop(t0 + 0.17);
+      });
+      bass.forEach((freq, i) => {
+        const t0 = now + i * 0.36;
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(freq, t0);
+        o.frequency.exponentialRampToValueAtTime(freq * 0.65, t0 + 0.22);
+        g.gain.setValueAtTime(0.18, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.25);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(t0);
+        o.stop(t0 + 0.26);
+      });
+      setTimeout(() => ctx.close().catch(() => {}), 2600);
+    } else if (kind === "punch") {
+      const boom = ctx.createOscillator();
+      const boomGain = ctx.createGain();
+      boom.type = "sine";
+      boom.frequency.setValueAtTime(160, now + 0.32);
+      boom.frequency.exponentialRampToValueAtTime(36, now + 0.68);
+      boomGain.gain.setValueAtTime(0.001, now);
+      boomGain.gain.setValueAtTime(0.35, now + 0.32);
+      boomGain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+      boom.connect(boomGain);
+      boomGain.connect(ctx.destination);
+      boom.start(now + 0.31);
+      boom.stop(now + 0.74);
+      const bufferSize = Math.floor(ctx.sampleRate * 0.24);
+      const noiseBuf = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.22));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "highpass";
+      filter.frequency.setValueAtTime(2200, now + 0.33);
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.24, now + 0.33);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
+      noise.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(ctx.destination);
+      noise.start(now + 0.33);
+      setTimeout(() => ctx.close().catch(() => {}), 1000);
     }
-    setTimeout(() => ctx.close().catch(() => {}), 600);
   } catch {}
 }
 
 function triggerRobotAction(type) {
   const duration =
-    type === "dance" ? 2.1 : type === "slap-left" || type === "slap-right" ? 1.75 : 1.15;
+    type === "dance"
+      ? 2.4
+      : type === "punch"
+      ? 1.55
+      : type === "slap-left" || type === "slap-right"
+      ? 1.75
+      : 1.15;
   robotAction = { type, startTime: robotClockTime, duration };
 }
 
@@ -397,6 +502,12 @@ function mountThreeRobot(container, size, hologramMode = false) {
       if (hologramMode) robotClockTime = t;
       const mode = robotState;
       const mood = robotFaceMood;
+      const pal = THEME_PALETTES[robotTheme] || THEME_PALETTES.silver;
+      silverMetal.color.setHex(pal.body);
+      crestBlueMetal.color.setHex(pal.crest);
+      earGlowMat.color.setHex(pal.glow);
+      earGlowMat.emissive.setHex(pal.glow);
+      holoRingMat.color.setHex(pal.ring);
 
       let actP = -1;
       let actType = null;
@@ -410,6 +521,7 @@ function mountThreeRobot(container, size, hologramMode = false) {
         }
       }
       const isSlapped = actType === "slap-left" || actType === "slap-right";
+      const isPunching = actType === "punch";
 
       const baseY = hologramMode ? 0.38 : 0;
       let by =
@@ -417,6 +529,7 @@ function mountThreeRobot(container, size, hologramMode = false) {
         Math.sin(t * (mode === "happy" || mood === "happy" ? 4.0 : 2.1)) *
           (mood === "sad" ? 0.04 : 0.085);
       let bx = 0;
+      let bz = 0;
       let brx = 0;
       let bry = 0;
       let brz = 0;
@@ -432,6 +545,22 @@ function mountThreeRobot(container, size, hologramMode = false) {
         by = baseY + Math.abs(Math.sin(actP * Math.PI * 6)) * 0.24;
         brz = Math.sin(actP * Math.PI * 6) * 0.16;
         bry = Math.sin(actP * Math.PI * 3) * 0.35;
+      } else if (isPunching) {
+        if (actP < 0.25) {
+          const k = actP / 0.25;
+          bz = -0.75 * k;
+          bry = -0.35 * k;
+        } else if (actP < 0.45) {
+          const k = (actP - 0.25) / 0.2;
+          bz = -0.75 + 3.1 * k;
+          bry = -0.35 + 0.72 * k;
+          by = baseY + 0.25 * k;
+        } else {
+          const k = (actP - 0.45) / 0.55;
+          bz = 2.35 * (1 - k);
+          bry = 0.37 * (1 - k);
+          by = baseY + 0.25 * (1 - k);
+        }
       } else if (isSlapped) {
         const dir = actType === "slap-left" ? 1 : -1;
         const dec = 1 - actP;
@@ -440,7 +569,7 @@ function mountThreeRobot(container, size, hologramMode = false) {
         bry = dir * Math.sin(actP * Math.PI * 3) * 0.7 * dec;
       }
 
-      robotGroup.position.set(bx, by, 0);
+      robotGroup.position.set(bx, by, bz);
       robotGroup.rotation.set(brx, bry, brz);
 
       dizzyStars.visible = isSlapped;
@@ -604,6 +733,15 @@ function initNexvoraWidget() {
   root.className = "nxai-root";
   root.innerHTML = `
     <div class="nxai-panel" id="nxaiPanel" role="dialog" aria-label="NEXVORA AI Assistant">
+      <div class="nxai-crack-overlay" id="nxaiCrackOverlay">
+        <svg viewBox="0 0 300 300" style="width:100%;height:100%;opacity:0.92;filter:drop-shadow(0 0 12px rgba(0,229,255,0.95))">
+          <g stroke="#E0F7FF" stroke-width="2" fill="none" stroke-linecap="round">
+            <circle cx="150" cy="120" r="14" stroke="#FF4D4F" stroke-width="2.5"></circle>
+            <path d="M150 120 L85 45 L40 20 M150 120 L225 38 L275 18 M150 120 L268 128 L295 145 M150 120 L232 225 L268 278 M150 120 L135 235 L118 290 M150 120 L55 182 L12 215 M150 120 L35 105 L8 88"></path>
+            <path d="M112 78 L155 62 L196 76 M195 124 L182 170 L142 184 L95 156 L92 112" stroke-width="1.2" opacity="0.8"></path>
+          </g>
+        </svg>
+      </div>
       <div class="nxai-header">
         <div class="nxai-header-left">
           <div>
@@ -644,6 +782,17 @@ function initNexvoraWidget() {
           <button type="button" class="nxai-stunt-btn" data-stunt="flip">⚡ Flip</button>
           <button type="button" class="nxai-stunt-btn" data-stunt="spin">🌀 Spin</button>
           <button type="button" class="nxai-stunt-btn" data-stunt="dance">💃 Dance</button>
+        </div>
+      </div>
+
+      <div class="nxai-skin-row">
+        <span class="nxai-skin-label">Robot Skin:</span>
+        <div class="nxai-skin-dots">
+          <button type="button" class="nxai-skin-dot nxai-selected" data-skin="silver" style="background:#E8EEF8" title="Silver Cyber"></button>
+          <button type="button" class="nxai-skin-dot" data-skin="gold" style="background:#F5C542" title="Iron Gold"></button>
+          <button type="button" class="nxai-skin-dot" data-skin="dark" style="background:#1E293B" title="Stealth Purple"></button>
+          <button type="button" class="nxai-skin-dot" data-skin="pink" style="background:#F9A8D4" title="Rose Cyber"></button>
+          <button type="button" class="nxai-skin-dot" data-skin="green" style="background:#6EE7B7" title="Emerald Matrix"></button>
         </div>
       </div>
 
@@ -708,27 +857,69 @@ function initNexvoraWidget() {
     });
   });
 
-  // Stunt buttons
-  root.querySelectorAll(".nxai-stunt-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const stunt = btn.getAttribute("data-stunt") || "flip";
-      playEffectSound("stunt");
-      triggerRobotAction(stunt);
-      const map = { flip: "⚡ 360° Backflip!", spin: "🌀 Tornado Spin!", dance: "💃 Holo Dance!" };
-      showBubble(map[stunt] || "⚡ Stunt!", 1600);
+  // Robot skin customizer
+  root.querySelectorAll(".nxai-skin-dot").forEach((dot) => {
+    dot.addEventListener("click", () => {
+      robotTheme = dot.getAttribute("data-skin") || "silver";
+      root.querySelectorAll(".nxai-skin-dot").forEach((d) => d.classList.remove("nxai-selected"));
+      dot.classList.add("nxai-selected");
     });
   });
 
-  // Talking Tom style Slap / Poke on clicking the 3D Hologram Robot
+  // Stunt buttons (with custom SFX + Dance Music!)
+  root.querySelectorAll(".nxai-stunt-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const stunt = btn.getAttribute("data-stunt") || "flip";
+      playEffectSound(stunt);
+      triggerRobotAction(stunt);
+      const map = { flip: "⚡ 360° Backflip!", spin: "🌀 Tornado Spin!", dance: "🎵 Holo Dance Party!" };
+      showBubble(map[stunt] || "⚡ Stunt!", stunt === "dance" ? 2300 : 1600);
+    });
+  });
+
+  // Talking Tom Slap -> 3rd slap triggers ANGRY SCREEN PUNCH!
+  let slapStreak = 0;
+  let lastSlapMs = 0;
+  const crackOverlay = document.getElementById("nxaiCrackOverlay");
   holoRobotEl.addEventListener("click", (e) => {
+    const now = Date.now();
+    if (now - lastSlapMs < 4500) slapStreak += 1;
+    else slapStreak = 1;
+    lastSlapMs = now;
+
+    if (slapStreak >= 3) {
+      slapStreak = 0;
+      robotFaceMood = "angry";
+      root.querySelectorAll(".nxai-mood-btn").forEach((b) =>
+        b.classList.toggle("nxai-selected", b.getAttribute("data-mood") === "angry")
+      );
+      playEffectSound("punch");
+      triggerRobotAction("punch");
+      setTimeout(() => {
+        panel.classList.remove("nxai-shake");
+        void panel.offsetWidth;
+        panel.classList.add("nxai-shake");
+        if (crackOverlay) crackOverlay.classList.add("nxai-show");
+        setTimeout(() => panel.classList.remove("nxai-shake"), 520);
+        setTimeout(() => crackOverlay && crackOverlay.classList.remove("nxai-show"), 2400);
+      }, 330);
+      const angryLine =
+        lang === "hi"
+          ? "बस करो! अब बहुत हो गया, नेक्सवोरा एआई से पंगा मत लो!"
+          : "That's enough! Don't mess with NEXVORA AI!";
+      showBubble(`💢 ${angryLine}`, 2600);
+      if (voiceOn && !isListening) speakText(angryLine);
+      return;
+    }
+
     const rect = holoRobotEl.getBoundingClientRect();
     const hitLeft = e.clientX - rect.left < rect.width / 2;
     playEffectSound("slap");
     triggerRobotAction(hitLeft ? "slap-left" : "slap-right");
     const pool =
       lang === "hi"
-        ? ["अरे! धीरे मारो, मेरे सर्किट हिल गए!", "आउच! मेरा होलोग्राम हिल गया!", "हे! गुदगुदी हो रही है!"]
-        : ["Ouch! Hey, watch the titanium!", "Whoa! My hologram circuits!", "Hey! That tickled my sensors!"];
+        ? ["अरे! धीरे मारो, मेरे सर्किट हिल गए!", "आउच! फिर मारा तो स्क्रीन पर पंच मारूँगी!", "हे! मेरा होलोग्राम हिल गया!"]
+        : ["Ouch! Hey, watch the titanium!", "Whoa! Do that again and I'll punch the screen!", "Hey! That tickled my sensors!"];
     const line = pool[slapIdx % pool.length];
     slapIdx += 1;
     showBubble(`💥 ${line}`, 2200);
@@ -829,20 +1020,21 @@ function initNexvoraWidget() {
       }
     } catch {}
 
-    // 2. Fallback: Realistic Female ("Girl") Browser Neural Voice (EN / Hindi / Hinglish)
+    // 2. Fallback: Realistic Female Browser Neural Voice (Never drops in Hindi or English!)
     if (!("speechSynthesis" in window)) return;
     try {
       window.speechSynthesis.cancel();
+      await new Promise((r) => setTimeout(r, 60));
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = lang === "hi" ? "hi-IN" : "en-IN";
-      u.rate = lang === "hi" ? 0.95 : 0.99;
-      u.pitch = lang === "hi" ? 1.05 : 1.08;
+      u.rate = lang === "hi" ? 0.96 : 0.99;
+      u.pitch = lang === "hi" ? 1.06 : 1.08;
       const voices = cachedVoices.length
         ? cachedVoices
         : window.speechSynthesis.getVoices();
       const patterns =
         lang === "hi"
-          ? [/swara.*natural/i, /swara/i, /google.*हिन्दी/i, /google.*hindi/i, /lekha/i, /kalpana/i, /female/i]
+          ? [/swara.*natural/i, /swara/i, /google.*हिन्दी/i, /google.*hindi/i, /lekha/i, /kalpana/i, /heera/i, /neerja/i, /female/i]
           : [
               /aria.*natural/i,
               /jenny.*natural/i,
@@ -863,13 +1055,15 @@ function initNexvoraWidget() {
         if (chosen) break;
       }
       if (!chosen) {
-        chosen = voices.find((v) =>
+        chosen =
           lang === "hi"
-            ? v.lang.toLowerCase().startsWith("hi")
-            : v.lang.toLowerCase().startsWith("en")
-        );
+            ? voices.find((v) => v.lang.toLowerCase().startsWith("hi")) ||
+              voices.find((v) => v.lang.toLowerCase() === "en-in") ||
+              voices[0]
+            : voices.find((v) => v.lang.toLowerCase().startsWith("en")) || voices[0];
       }
       if (chosen) u.voice = chosen;
+      window.__nxaiUtterance = u;
       u.onstart = () => {
         speakBar.classList.add("nxai-active");
         setRobotState("speaking");
