@@ -3,9 +3,11 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.m
 const API_URL = "https://nexvora-web.vercel.app/api/nexvora-ai";
 const VOICE_API_URL = "https://nexvora-web.vercel.app/api/nexvora-ai/voice";
 const WELCOME_EN =
-  "Hey! I'm NEXVORA AI. Welcome to Kaustubh's portfolio. I'm here to help you explore his work, skills, projects and Web NEXVORA. What would you like to know?";
+  "Hey! I'm NEXVORA AI. Welcome to Kaustubh's portfolio. I'm here to help you explore his work, skills, projects, and NEXVORA Web. What would you like to know?";
 const WELCOME_HI =
-  "नमस्ते! मैं NEXVORA AI हूँ — Kaustubh के पोर्टफोलियो और NEXVORA.WEB का आधिकारिक AI असिस्टेंट। आप मुझसे उनके प्रोजेक्ट्स, स्किल्स, सेवाओं या नई वेबसाइट बनवाने के बारे में कुछ भी पूछ सकते हैं!";
+  "नमस्ते! मैं नेक्सवोरा एआई हूँ — कौस्तुभ के पोर्टफोलियो और नेक्सवोरा वेब की आधिकारिक एआई असिस्टेंट। आप मुझसे उनके प्रोजेक्ट्स, स्किल्स, सेवाओं या नई वेबसाइट बनवाने के बारे में कुछ भी पूछ सकते हैं!";
+const WELCOME_HINGLISH =
+  "Hey! Main NEXVORA AI hoon — Kaustubh ke portfolio aur NEXVORA Web ki official AI assistant. Aap mujhse unke live projects, skills, services, ya apni new website banwane ke baare mein kuch bhi pooch sakte hain!";
 
 const QUICK_EN = [
   "Who is Kaustubh?",
@@ -15,11 +17,29 @@ const QUICK_EN = [
 ];
 
 const QUICK_HI = [
-  "Kaustubh कौन हैं?",
+  "कौस्तुभ कौन हैं?",
   "लाइव प्रोजेक्ट्स दिखाओ",
-  "NEXVORA.WEB क्या है?",
+  "नेक्सवोरा वेब क्या है?",
   "संपर्क कैसे करें?",
 ];
+
+const QUICK_HINGLISH = [
+  "Kaustubh kaun hain?",
+  "Live websites dikhao",
+  "Unki skills kya hain?",
+  "Kaustubh ko hire kaise karein?",
+];
+
+function cleanSpeechText(raw) {
+  return String(raw || "")
+    .replace(/NEXVORA\.WEB/gi, "Nexvora Web")
+    .replace(/UI\s*\/\s*UX/gi, "U I and U X")
+    .replace(/₹1,00,000/g, "1 lakh rupees")
+    .replace(/₹([0-9,]+)/g, "$1 rupees")
+    .replace(/[•↗*#`_]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 let robotState = "idle";
 
@@ -498,6 +518,15 @@ function initNexvoraWidget() {
 
   let activeAudio = null;
   let activeAudioUrl = null;
+  let cachedVoices = [];
+  if ("speechSynthesis" in window) {
+    const loadV = () => {
+      const list = window.speechSynthesis.getVoices();
+      if (list.length) cachedVoices = list;
+    };
+    loadV();
+    window.speechSynthesis.onvoiceschanged = loadV;
+  }
 
   function stopSpeaking() {
     if (activeAudio) {
@@ -518,11 +547,11 @@ function initNexvoraWidget() {
 
   async function speakText(text) {
     if (!voiceOn) return;
-    const clean = text.replace(/[•↗*#`_]/g, " ").replace(/\s+/g, " ").trim();
+    const clean = cleanSpeechText(text);
     if (!clean) return;
     stopSpeaking();
 
-    // 1. Try ElevenLabs Neural Voice Pack
+    // 1. Try ElevenLabs Neural Voice Pack (EN / Hindi / Hinglish)
     try {
       const res = await fetch(VOICE_API_URL, {
         method: "POST",
@@ -558,18 +587,22 @@ function initNexvoraWidget() {
       }
     } catch {}
 
-    // 2. Fallback: Realistic Female ("Girl") Browser Neural Voice
+    // 2. Fallback: Realistic Female ("Girl") Browser Neural Voice (EN / Hindi / Hinglish)
     if (!("speechSynthesis" in window)) return;
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = lang === "hi" ? "hi-IN" : "en-IN";
-      u.rate = 0.99;
-      u.pitch = 1.08;
-      const voices = window.speechSynthesis.getVoices();
+      u.rate = lang === "hi" ? 0.95 : lang === "hinglish" ? 0.97 : 0.99;
+      u.pitch = lang === "hi" ? 1.05 : 1.08;
+      const voices = cachedVoices.length
+        ? cachedVoices
+        : window.speechSynthesis.getVoices();
       const patterns =
         lang === "hi"
-          ? [/swara/i, /google.*हिन्दी/i, /google.*hindi/i, /lekha/i, /kalpana/i, /female/i]
+          ? [/swara.*natural/i, /swara/i, /google.*हिन्दी/i, /google.*hindi/i, /lekha/i, /kalpana/i, /female/i]
+          : lang === "hinglish"
+          ? [/neerja.*natural/i, /neerja/i, /swara.*natural/i, /heera/i, /aria.*natural/i, /google uk english female/i, /samantha/i, /zira/i, /female/i]
           : [
               /aria.*natural/i,
               /jenny.*natural/i,
@@ -643,9 +676,19 @@ function initNexvoraWidget() {
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
+  function getWelcomeForLang(mode) {
+    return mode === "hi"
+      ? WELCOME_HI
+      : mode === "hinglish"
+      ? WELCOME_HINGLISH
+      : WELCOME_EN;
+  }
+
   function renderQuickChips() {
     quickRow.innerHTML = "";
-    (lang === "hi" ? QUICK_HI : QUICK_EN).forEach((q) => {
+    const list =
+      lang === "hi" ? QUICK_HI : lang === "hinglish" ? QUICK_HINGLISH : QUICK_EN;
+    list.forEach((q) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "nxai-quick-chip";
@@ -705,7 +748,7 @@ function initNexvoraWidget() {
       burstEl.classList.add("nxai-fire");
       if (!hasGreeted && voiceOn) {
         hasGreeted = true;
-        setTimeout(() => speakText(lang === "hi" ? WELCOME_HI : WELCOME_EN), 340);
+        setTimeout(() => speakText(getWelcomeForLang(lang)), 340);
       }
     } else {
       stopSpeaking();
@@ -729,15 +772,20 @@ function initNexvoraWidget() {
   });
 
   langBtn.addEventListener("click", () => {
-    lang = lang === "en" ? "hi" : "en";
-    langBtn.textContent = lang === "en" ? "EN" : "हिंदी";
+    lang = lang === "en" ? "hinglish" : lang === "hinglish" ? "hi" : "en";
+    langBtn.textContent =
+      lang === "en" ? "EN" : lang === "hinglish" ? "Hinglish" : "हिंदी";
     inputEl.placeholder =
       lang === "hi"
-        ? "Kaustubh या NEXVORA.WEB के बारे में पूछें..."
+        ? "कौस्तुभ या नेक्सवोरा वेब के बारे में पूछें..."
+        : lang === "hinglish"
+        ? "Kaustubh ya NEXVORA Web ke baare mein poochein..."
         : "Ask about Kaustubh, projects, or NEXVORA...";
     stopSpeaking();
     renderQuickChips();
-    appendMessage("assistant", lang === "hi" ? WELCOME_HI : WELCOME_EN);
+    const greeting = getWelcomeForLang(lang);
+    appendMessage("assistant", greeting);
+    if (voiceOn) speakText(greeting);
   });
 
   micBtn.addEventListener("click", () => {
