@@ -631,6 +631,11 @@ function mountThreeRobot(container, size, hologramMode = false) {
         by = baseY + Math.abs(Math.sin(actP * Math.PI * 6)) * 0.24;
         brz = Math.sin(actP * Math.PI * 6) * 0.16;
         bry = Math.sin(actP * Math.PI * 3) * 0.35;
+        if (actP >= 0.42 && actP <= 0.78) {
+          const fp = (actP - 0.42) / 0.36;
+          brx = -fp * Math.PI * 2;
+          by = baseY + Math.sin(fp * Math.PI) * 0.65;
+        }
       } else if (isPunching) {
         if (actP < 0.25) {
           const k = actP / 0.25;
@@ -958,14 +963,20 @@ function initNexvoraWidget() {
     });
   });
 
-  // Stunt buttons (with custom SFX + Dance Music!)
+  // Stunt buttons (with custom SFX + Dance Music + Auto Happy & Backflip on Dance!)
   root.querySelectorAll(".nxai-stunt-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const stunt = btn.getAttribute("data-stunt") || "flip";
+      if (stunt === "dance") {
+        robotFaceMood = "happy";
+        root.querySelectorAll(".nxai-mood-btn").forEach((b) =>
+          b.classList.toggle("nxai-selected", b.getAttribute("data-mood") === "happy")
+        );
+      }
       playEffectSound(stunt);
       triggerRobotAction(stunt);
-      const map = { flip: "⚡ 360° Backflip!", spin: "🌀 Tornado Spin!", dance: "🎵 Holo Dance Party!" };
-      showBubble(map[stunt] || "⚡ Stunt!", stunt === "dance" ? 2300 : 1600);
+      const map = { flip: "⚡ 360° Backflip!", spin: "🌀 Tornado Spin!", dance: "🎵 Happy Dance + Backflip!" };
+      showBubble(map[stunt] || "⚡ Stunt!", stunt === "dance" ? 2400 : 1600);
     });
   });
 
