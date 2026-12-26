@@ -409,6 +409,7 @@ function initNexvoraWidget() {
   let lang = "en";
   let voiceOn = true;
   let isListening = false;
+  let liveTalk = false;
   let loading = false;
   let hasGreeted = false;
   let recognition = null;
@@ -434,6 +435,7 @@ function initNexvoraWidget() {
           </div>
         </div>
         <div class="nxai-header-actions">
+          <button type="button" class="nxai-icon-btn" id="nxaiTalkBtn" title="Hands-free continuous conversation">🎙️ Talk</button>
           <button type="button" class="nxai-icon-btn" id="nxaiLangBtn" title="Switch English / Hindi">EN</button>
           <button type="button" class="nxai-icon-btn" id="nxaiVoiceBtn" title="Toggle AI Voice">🔊</button>
           <button type="button" class="nxai-icon-btn" id="nxaiMinBtn" title="Minimize">—</button>
@@ -483,6 +485,7 @@ function initNexvoraWidget() {
   const inputEl = document.getElementById("nxaiInput");
   const formEl = document.getElementById("nxaiForm");
   const micBtn = document.getElementById("nxaiMicBtn");
+  const talkBtn = document.getElementById("nxaiTalkBtn");
   const langBtn = document.getElementById("nxaiLangBtn");
   const voiceBtn = document.getElementById("nxaiVoiceBtn");
   const speakBar = document.getElementById("nxaiSpeakBar");
@@ -570,7 +573,11 @@ function initNexvoraWidget() {
             activeAudioUrl = null;
           }
           activeAudio = null;
-          setTimeout(() => setRobotState("idle"), 1800);
+          if (liveTalk) {
+            setTimeout(() => startVoiceListening(), 420);
+          } else {
+            setTimeout(() => setRobotState("idle"), 1800);
+          }
         };
         audio.onerror = () => {
           speakBar.classList.remove("nxai-active");
@@ -629,7 +636,11 @@ function initNexvoraWidget() {
       u.onend = () => {
         speakBar.classList.remove("nxai-active");
         setRobotState("happy");
-        setTimeout(() => setRobotState("idle"), 1800);
+        if (liveTalk) {
+          setTimeout(() => startVoiceListening(), 420);
+        } else {
+          setTimeout(() => setRobotState("idle"), 1800);
+        }
       };
       u.onerror = () => {
         speakBar.classList.remove("nxai-active");
@@ -772,14 +783,8 @@ function initNexvoraWidget() {
     if (voiceOn) speakText(greeting);
   });
 
-  micBtn.addEventListener("click", () => {
-    if (isListening && recognition) {
-      try { recognition.stop(); } catch {}
-      isListening = false;
-      micBtn.classList.remove("nxai-listening");
-      setRobotState("idle");
-      return;
-    }
+  function startVoiceListening() {
+    if (isListening) return;
     const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Rec) {
       appendMessage(
@@ -814,6 +819,34 @@ function initNexvoraWidget() {
     micBtn.classList.add("nxai-listening");
     setRobotState("listening");
     try { recognition.start(); } catch {}
+  }
+
+  talkBtn.addEventListener("click", () => {
+    liveTalk = !liveTalk;
+    talkBtn.textContent = liveTalk ? "🎙️ Live On" : "🎙️ Talk";
+    if (liveTalk) {
+      voiceOn = true;
+      voiceBtn.textContent = "🔊";
+      startVoiceListening();
+    } else {
+      if (isListening && recognition) {
+        try { recognition.stop(); } catch {}
+        isListening = false;
+        micBtn.classList.remove("nxai-listening");
+      }
+      stopSpeaking();
+    }
+  });
+
+  micBtn.addEventListener("click", () => {
+    if (isListening && recognition) {
+      try { recognition.stop(); } catch {}
+      isListening = false;
+      micBtn.classList.remove("nxai-listening");
+      setRobotState("idle");
+      return;
+    }
+    startVoiceListening();
   });
 
   formEl.addEventListener("submit", (e) => {
